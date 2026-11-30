@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
-import { consultationBookings } from "@/db/schema";
+import { consultationBookings, lecturers } from "@/db/schema";
 
 const zoomUpdateSchema = z.discriminatedUnion("action", [
   z.object({
@@ -15,6 +15,11 @@ const zoomUpdateSchema = z.discriminatedUnion("action", [
     action: z.literal("evaluation"),
     bookingIds: z.array(z.uuid()).min(1).max(100),
     evaluationLink: z.url(),
+  }),
+  z.object({
+    action: z.literal("changeLecturer"),
+    bookingIds: z.array(z.uuid()).min(1).max(100),
+    lecturerId: z.uuid(),
   }),
 ]).refine((value) => new Set(value.bookingIds).size === value.bookingIds.length, {
   path: ["bookingIds"],
@@ -44,6 +49,26 @@ export async function POST(request: Request) {
 
     if (action === "confirm" && bookings.some(({ status }) => status !== "waiting_zoom" && status !== "scheduled")) {
       return { error: "Konsultasi harus menunggu Zoom sebelum link dikonfirmasi." as const, status: 409 as const };
+    }
+    if (action === "changeLecturer") {
+      if (bookings.some(({ status }) => status !== "waiting_zoom" && status !== "scheduled")) {
+        return { error: "Dosen hanya dapat diganti untuk konsultasi aktif." as const, status: 409 as const };
+      }
+      const [lecturer] = await tx.select({ id: lecturers.id })
+        .from(lecturers)
+        .where(eq(lecturers.id, parsed.data.lecturerId))
+        .limit(1);
+      if (!lecturer) {
+        return { error: "Dosen pengganti tidak ditemukan." as const, status: 404 as const };
+      }
+      const updated = await tx.update(consultationBookings)
+        .set({ lecturerId: parsed.data.lecturerId })
+        .where(inArray(consultationBookings.id, bookingIds))
+        .returning({
+          id: consultationBookings.id,
+          lecturerId: consultationBookings.lecturerId,
+        });
+      return { bookings: updated };
     }
 
     const updated = await tx.update(consultationBookings)

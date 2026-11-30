@@ -227,7 +227,7 @@ interface ConsultationSystemContextType {
   addActivityLog: (log: Omit<ActivityLog, "id" | "timestamp">) => void;
   setEvaluationLink: (sessionId: string, link: string, adminId: string) => Promise<void>;
   markSessionCompleted: (sessionId: string, adminId: string) => void;
-  changeLecturerForSession: (sessionId: string, newLecturerId: string, newLecturerName: string, adminId: string) => void;
+  changeLecturerForSession: (sessionId: string, newLecturerId: string, newLecturerName: string, adminId: string) => Promise<void>;
 }
 
 const ConsultationSystemContext = createContext<ConsultationSystemContextType | undefined>(undefined);
@@ -1427,15 +1427,25 @@ export function ConsultationSystemProvider({ children }: { children: ReactNode }
     });
   };
 
-  const changeLecturerForSession = (sessionId: string, newLecturerId: string, newLecturerName: string, adminId: string) => {
+  const changeLecturerForSession = async (sessionId: string, newLecturerId: string, newLecturerName: string, adminId: string) => {
     const session = consultationSessions.find(s => s.id === sessionId);
-    if (!session) return;
+    if (!session) throw new Error("Sesi konsultasi tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+    const result = await apiRequest<{
+      bookings: { id: string; lecturerId: string }[];
+    }>("/api/consultations/zoom", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "changeLecturer",
+        bookingIds: session.bookingIds,
+        lecturerId: newLecturerId,
+      }),
+    });
     setConsultationSessions(prev =>
       prev.map(s => s.id === sessionId ? { ...s, lecturerId: newLecturerId, lecturerName: newLecturerName, updatedAt: new Date().toISOString() } : s)
     );
     setConsultationBookings(prev =>
       prev.map(b =>
-        session.bookingIds.includes(b.id)
+        result.bookings.some(updated => updated.id === b.id)
           ? { ...b, lecturerId: newLecturerId, lecturerName: newLecturerName, updatedAt: new Date().toISOString() }
           : b
       )

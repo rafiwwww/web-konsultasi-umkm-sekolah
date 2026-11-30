@@ -115,14 +115,21 @@ export function KelolaZoomPage() {
     showToast("Sesi berhasil ditandai selesai. Peserta dapat memberikan evaluasi.", "success");
   };
 
-  const handleChangeDosen = () => {
+  const handleChangeDosen = async () => {
     if (!changingDosenFor || !newDosenId) { showToast("Pilih dosen terlebih dahulu", "warning"); return; }
     const newLecturer = lecturers.find(l => l.id === newDosenId);
     if (!newLecturer) return;
-    changeLecturerForSession(changingDosenFor, newDosenId, newLecturer.name, user?.name || "Admin");
-    setChangingDosenFor(null);
-    setNewDosenId("");
-    showToast(`Dosen berhasil diganti ke ${newLecturer.name}. Semua peserta sesi diperbarui.`, "success");
+    setSubmitting(`${changingDosenFor}_lecturer`);
+    try {
+      await changeLecturerForSession(changingDosenFor, newDosenId, newLecturer.name, user?.name || "Admin");
+      setChangingDosenFor(null);
+      setNewDosenId("");
+      showToast(`Dosen berhasil diganti ke ${newLecturer.name}. Semua peserta sesi diperbarui.`, "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Dosen gagal diganti.", "error");
+    } finally {
+      setSubmitting(null);
+    }
   };
 
   const getBookingsForSession = (bookingIds: string[]) =>
@@ -486,10 +493,10 @@ export function KelolaZoomPage() {
                 className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 text-sm transition-colors">
                 Batal
               </button>
-              <button onClick={handleChangeDosen} disabled={!newDosenId}
+              <button onClick={handleChangeDosen} disabled={!newDosenId || submitting === `${changingDosenFor}_lecturer`}
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm transition-colors disabled:opacity-50">
-                <RefreshCw className="w-4 h-4" />
-                Konfirmasi Ganti Dosen
+                <RefreshCw className={`w-4 h-4 ${submitting === `${changingDosenFor}_lecturer` ? "animate-spin" : ""}`} />
+                {submitting === `${changingDosenFor}_lecturer` ? "Menyimpan..." : "Konfirmasi Ganti Dosen"}
               </button>
             </div>
           </div>
