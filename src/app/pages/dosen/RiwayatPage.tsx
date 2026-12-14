@@ -123,19 +123,6 @@ export function RiwayatPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">Rating Rata-rata</p>
-                  <p className="text-3xl font-bold text-yellow-600 mt-1">
-                    {stats.averageRating > 0 ? stats.averageRating.toFixed(1) : "N/A"}
-                  </p>
-                </div>
-                <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-                  <Star className="w-6 h-6 text-yellow-600" />
-                </div>
-              </div>
-            </div>
           </div>
         )}
 
@@ -177,9 +164,6 @@ export function RiwayatPage() {
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Rating
                   </th>
                 </tr>
               </thead>
@@ -232,14 +216,6 @@ export function RiwayatPage() {
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      {consultation.rating ? (
-                        <div className="flex items-center gap-1">
-                          <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                          <span className="text-sm font-medium text-gray-900">{consultation.rating.toFixed(1)}</span>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400">Belum dinilai</span>
-                      )}
                     </td>
                   </tr>
                 ))}
