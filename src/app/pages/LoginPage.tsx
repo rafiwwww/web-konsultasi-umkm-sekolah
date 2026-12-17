@@ -111,9 +111,9 @@ export function LoginPage() {
                   Ingat saya
                 </label>
               </div>
-              <a href="#" className="text-sm text-blue-600 hover:text-blue-700">
+              {/* <a href="#" className="text-sm text-blue-600 hover:text-blue-700">
                 Lupa kata sandi?
-              </a>
+              </a> */}
             </div>
 
             <button
